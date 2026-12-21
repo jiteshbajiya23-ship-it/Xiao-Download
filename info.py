@@ -40,9 +40,9 @@ PORT = _int('PORT', 8080)
 SLEEP_THRESHOLD = _int('SLEEP_THRESHOLD', 60)
 PING_INTERVAL = _int('PING_INTERVAL', 300)     # self-ping every 5 min
 
-# Public URL of the app (required on Kerit / most free hosts)
-# On Render you can leave it empty (RENDER_EXTERNAL_URL is used automatically)
-URL = (environ.get('URL') or environ.get('RENDER_EXTERNAL_URL') or '').strip()
+# Public URL of the app. Set the URL env variable to override; otherwise the Altare domain is used.
+DEFAULT_URL = 'https://xiao-download.go.altare.global/'
+URL = (environ.get('URL') or DEFAULT_URL).strip()
 if URL and not URL.endswith('/'):
     URL += '/'
 KEEP_ALIVE = bool(URL) and _bool('KEEP_ALIVE', True)
