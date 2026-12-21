@@ -10,7 +10,7 @@ Built for [xiaobhaidonghua.com](https://xiaobhaidonghua.com)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![Pyrogram](https://img.shields.io/badge/Pyrogram-Telegram-26A5E4?logo=telegram&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
-![Kerit](https://img.shields.io/badge/Deploy-Kerit%20Cloud-0EA5E9)
+![Altare](https://img.shields.io/badge/Deploy-Altare-F97316)
 
 </div>
 
@@ -30,7 +30,7 @@ Built for [xiaobhaidonghua.com](https://xiaobhaidonghua.com)
 
 ---
 
-## Deploy on Kerit Cloud (Free)
+## Deploy on Altare (or any Docker / Python host)
 
 ### 1. What you need
 
@@ -55,12 +55,12 @@ Copy the channel ID (starts with `-100`).
 3. Network Access → Add IP `0.0.0.0/0`
 4. Copy the connection string
 
-### 4. Deploy on Kerit
+### 4. Deploy on Altare
 
 1. Push this repo to GitHub
-2. Go to [Kerit Cloud](https://kerit.cloud) → create free server
-3. Connect your GitHub repo **or** upload the files
-4. Set **Start Command**:
+2. Go to [console.altare.gg](https://console.altare.gg) → **Create app**
+3. Connect your GitHub repo (it builds from the included `Dockerfile`) **or** upload the files
+4. If it asks for a start command (not needed with the Dockerfile), use:
    ```bash
    python bot.py
    ```
@@ -77,10 +77,10 @@ Copy the channel ID (starts with `-100`).
 | `URL` | **Yes** | Your public URL (see below) |
 | `ADMINS` | No | Extra admin IDs (space separated) |
 | `FORCE_SUB_CHANNELS` | No | `@channel1 @channel2` |
-| `PORT` | No | Default `8080` |
+| `PORT` | No | Default `8080`. Make Altare's exposed/HTTP port match it |
 | `KEEP_ALIVE` | No | `true` (recommended) |
 
-> **Important:** On Kerit you **must** set the `URL` variable to the public address of your bot (example: `https://your-subdomain.kerit.cloud/` or whatever domain Kerit gives you). Without it, download links will be broken.
+> **Important:** On Altare (and most hosts) you **must** set the `URL` variable to the public address of your bot (example: the public domain Altare gives your app). Without it, download links will be broken.
 
 6. Start the server. In logs you should see:
    - `MongoDB connected`
@@ -89,7 +89,7 @@ Copy the channel ID (starts with `-100`).
 
 ### 5. Keep it alive with UptimeRobot
 
-Even though Kerit free claims no sleep, always add a monitor:
+If your plan can sleep idle apps, add a monitor:
 
 1. Go to [uptimerobot.com](https://uptimerobot.com) (free)
 2. Add New Monitor → **HTTP(s)**
@@ -115,7 +115,7 @@ Make the bot admin in every force-sub channel, then either:
 
 ---
 
-## Notes for Kerit Free (256 MB)
+## Notes for small hosts (256 MB+)
 
 - The bot is already optimized for low RAM (`uvloop`, `MALLOC_ARENA_MAX=2`, no access logs).
 - Avoid multi-client mode if you are on free plan.

@@ -1,7 +1,7 @@
 import re
 from os import environ
 
-# .env support for local runs. On Kerit / any host just set environment variables in the panel.
+# .env support for local runs. On Altare / Kerit / any host just set environment variables in the panel.
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -77,6 +77,17 @@ FORCE_SUB_CHANNELS = [
 # ---------------------------------------------------------------- Optional shortener
 SHORTLINK_URL = environ.get('SHORTLINK_URL', '').strip()
 SHORTLINK_API = environ.get('SHORTLINK_API', '').strip()
+SHORTLINK = bool(SHORTLINK_URL and SHORTLINK_API)   # shortener is on only when both are set
+
+# Optional invite links for force-sub channels (same order as FORCE_SUB_CHANNELS, space separated).
+# Only needed if the bot cannot create invite links itself.
+FORCE_SUB_LINKS = [c.strip() for c in environ.get('FORCE_SUB_LINKS', '').split() if c.strip()]
+
+# ---------------------------------------------------------------- Start-menu / download-page buttons
+DISCUSSION_URL = environ.get('DISCUSSION_URL', 'https://t.me/ongoingdonghuachat').strip()
+UPDATES_URL = environ.get('UPDATES_URL', 'https://t.me/donghuagalaxy1').strip()
+DONGHUA_URL = environ.get('DONGHUA_URL', WEBSITE_URL).strip()
+CUSTOM_BOT_URL = environ.get('CUSTOM_BOT_URL', 'https://t.me/xiaooo_bhaibot').strip()
 
 # ---------------------------------------------------------------- Start image
 START_IMAGE = environ.get('START_IMAGE', '').strip()
