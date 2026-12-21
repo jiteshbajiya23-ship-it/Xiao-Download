@@ -1,3 +1,45 @@
+# --- Auto-install dependencies -------------------------------------------------------------
+# Some hosts (e.g. Altare) just run "python bot.py" and do NOT install requirements.txt.
+# If a package is missing, install everything once and restart this process.
+import os, sys, subprocess
+
+
+def _ensure_requirements():
+    try:
+        import pytz, pyrogram, motor, aiohttp, jinja2, dotenv, shortzy, psutil, requests  # noqa: F401
+        return
+    except ImportError as e:
+        if os.environ.get("_XB_DEPS_DONE"):
+            raise SystemExit(f"Dependency still missing after install: {e}")
+        print(f"Missing dependency ({e}). Installing requirements.txt ...", flush=True)
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    req = os.path.join(here, "requirements.txt")
+    base = [sys.executable, "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check"]
+    # optional speed-ups that may need a compiler; the bot works without them
+    optional = ("tgcrypto", "uvloop")
+    lines = [l.strip() for l in open(req) if l.strip() and not l.startswith("#")]
+    required = [l for l in lines if not l.lower().startswith(optional)]
+    optional_lines = [l for l in lines if l.lower().startswith(optional)]
+
+    def run(args):
+        for extra in ([], ["--user"]):
+            if subprocess.call(base + extra + args) == 0:
+                return True
+        return False
+
+    if not run(required):
+        raise SystemExit("pip install of requirements failed - check the logs above")
+    for pkg in optional_lines:
+        run([pkg])   # best effort
+
+    os.environ["_XB_DEPS_DONE"] = "1"
+    os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
+_ensure_requirements()
+# ------------------------------------------------------------------------------------------
+
 import logging, logging.config, asyncio, threading, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from datetime import date, datetime
