@@ -1,37 +1,71 @@
-# --- Auto-install dependencies -------------------------------------------------------------
-# Some hosts (e.g. Altare) just run "python bot.py" and do NOT install requirements.txt.
-# If a package is missing, install everything once and restart this process.
-import os, sys, subprocess
+# --- Dependencies bootstrap ---------------------------------------------------------------
+# Some hosts (e.g. Altare) run "python bot.py" inside a venv that may have NO pip, and may install
+# requirements.txt somewhere else (~/.local). This makes sure every package can be imported:
+#   1) reuse packages already installed in ~/.local or ./.local
+#   2) otherwise make sure pip exists (ensurepip / get-pip.py) and install requirements.txt
+#   3) restart the process once
+import os, sys, glob, subprocess
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _extra_site_dirs():
+    pats = [os.path.join(os.path.expanduser("~"), ".local", "lib", "python*", "site-packages"),
+            os.path.join(_HERE, ".local", "lib", "python*", "site-packages"),
+            os.path.join(os.getcwd(), ".local", "lib", "python*", "site-packages")]
+    ver = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    return [d for pat in pats for d in glob.glob(pat) if os.path.basename(os.path.dirname(os.path.dirname(d))) == "lib" and ver in d]
+
+
+def _can_import():
+    try:
+        import pytz, pyrogram, motor, aiohttp, jinja2, dotenv, shortzy, psutil, requests  # noqa: F401
+        return True
+    except ImportError as e:
+        print(f"Missing dependency: {e}", flush=True)
+        return False
+
+
+def _ensure_pip():
+    if subprocess.call([sys.executable, "-m", "pip", "--version"], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL) == 0:
+        return True
+    print("pip not found - bootstrapping it ...", flush=True)
+    if subprocess.call([sys.executable, "-m", "ensurepip", "--upgrade"]) == 0:
+        return True
+    try:
+        import urllib.request, tempfile
+        path = os.path.join(tempfile.gettempdir(), "get-pip.py")
+        urllib.request.urlretrieve("https://bootstrap.pypa.io/get-pip.py", path)
+        return subprocess.call([sys.executable, path, "--no-warn-script-location"]) == 0
+    except Exception as ex:
+        print(f"get-pip failed: {ex}", flush=True)
+        return False
 
 
 def _ensure_requirements():
-    try:
-        import pytz, pyrogram, motor, aiohttp, jinja2, dotenv, shortzy, psutil, requests  # noqa: F401
+    if _can_import():
         return
-    except ImportError as e:
-        if os.environ.get("_XB_DEPS_DONE"):
-            raise SystemExit(f"Dependency still missing after install: {e}")
-        print(f"Missing dependency ({e}). Installing requirements.txt ...", flush=True)
+    for d in _extra_site_dirs():
+        if d not in sys.path:
+            sys.path.append(d)
+            print(f"Using extra site-packages: {d}", flush=True)
+    if _can_import():
+        return
+    if os.environ.get("_XB_DEPS_DONE"):
+        raise SystemExit("Dependencies are still missing after install - see the logs above")
 
-    here = os.path.dirname(os.path.abspath(__file__))
-    req = os.path.join(here, "requirements.txt")
+    if not _ensure_pip():
+        raise SystemExit("Could not get pip - ask the host to install requirements.txt")
+    req = os.path.join(_HERE, "requirements.txt")
     base = [sys.executable, "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check"]
-    # optional speed-ups that may need a compiler; the bot works without them
-    optional = ("tgcrypto", "uvloop")
+    optional = ("tgcrypto", "uvloop")   # speed-ups that may need a compiler; bot works without them
     lines = [l.strip() for l in open(req) if l.strip() and not l.startswith("#")]
     required = [l for l in lines if not l.lower().startswith(optional)]
-    optional_lines = [l for l in lines if l.lower().startswith(optional)]
-
-    def run(args):
-        for extra in ([], ["--user"]):
-            if subprocess.call(base + extra + args) == 0:
-                return True
-        return False
-
-    if not run(required):
+    if subprocess.call(base + required) != 0:
         raise SystemExit("pip install of requirements failed - check the logs above")
-    for pkg in optional_lines:
-        run([pkg])   # best effort
+    for pkg in [l for l in lines if l.lower().startswith(optional)]:
+        subprocess.call(base + [pkg])   # best effort
 
     os.environ["_XB_DEPS_DONE"] = "1"
     os.execv(sys.executable, [sys.executable] + sys.argv)
